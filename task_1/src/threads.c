@@ -5,6 +5,7 @@
 
 void *
 wait_th(void *arg) { // void* a pointer that can hold an object of any type
+  (void)arg;
   sleep(2);
   printf("Thread ended!\n");
   return NULL; // terminates a thread

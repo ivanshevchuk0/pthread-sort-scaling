@@ -1,25 +1,24 @@
 {
-    // Use IntelliSense to learn about possible attributes.
-    // Hover to view descriptions of existing attributes.
-    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
     "configurations": [
         {
-            "type": "lldb-dap",
+            "name": "Debug parallel sort",
+            "type": "cppdbg",
             "request": "launch",
-            "name": "Launch",
-            "program": "${workspaceFolder}/<your program>",
-            "args": [],
-            "env": [],
-            "cwd": "${workspaceFolder}"
+            "program": "${workspaceFolder}/build/tsort",
+            "args": ["5", "100", "2"],
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "preLaunchTask": "Build lab"
         },
         {
-            "name": "Launch",
-            "type": "lldb",
+            "name": "Debug pthread demo",
+            "type": "cppdbg",
             "request": "launch",
-            "program": "${workspaceRoot}/<your program>",
-            "args": [],
-            "cwd": "${workspaceRoot}"
+            "program": "${workspaceFolder}/build/threads",
+            "cwd": "${workspaceFolder}",
+            "MIMode": "gdb",
+            "preLaunchTask": "Build lab"
         }
     ]
 }
