@@ -1,0 +1,12 @@
+Run started (UTC): 2026-12-14T00:32:25+00:00
+CPU: 12th Gen Intel(R) Core(TM) i7-12700H
+Logical CPUs available to the process: 20
+OS: Ubuntu 24.04.3 LTS
+Kernel: 7.0.0-44-generic (x86_64)
+C library: glibc 2.39
+Compiler: cc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0
+Compiler and link flags: -std=c17 -O2 -Wall -Wextra -Wpedantic -pthread
+Python: 3.12.3
+Matplotlib: 3.11.2
+Protocol: 1 warm-up and 9 measured runs per case
+Workload order seed: 1729
