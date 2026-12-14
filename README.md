@@ -1,4 +1,6 @@
-# tsort
+# An Experimental Study of Parallel Bubble Sort with POSIX Threads
+
+*Effects of Worker Count and Workload Partitioning on Performance*
 
 I wrote tsort to see how much parallelism helps when the sorting work can be split into independent pieces and the final merge still runs on one thread. It generates `n × k` unsigned integers, sorts each of the `n` subarrays with bubble sort, then merges them into a single sorted array. Bubble sort makes it easy to vary the amount of work per assignment by changing `k`.
 
@@ -28,7 +30,7 @@ The arguments are the subarray count, the elements per subarray, and the worker 
 
 I used nine workloads spanning 4,096 to 131,072 elements and eight worker counts from 1 to 24. Each case ran once as a warm-up and nine times for measurement. Case order was shuffled in each round. The monotonic timer covers worker setup, dispatch, sorting, joins, and the merge. Input generation, output, and validation are outside the timed interval. The plots show median time with interquartile ranges. Speedup is `T(1) / T(p)` and efficiency is `speedup / p`, using each workload’s one-worker median as its baseline.
 
-The run used an Intel Core i7-12700H with 6 performance cores, 8 efficiency cores, and 20 logical CPUs, on Ubuntu 24.04.3 LTS. The benchmark binary was built with GCC 13.3.0 and `-std=c17 -O2 -Wall -Wextra -Wpedantic -pthread`. [CPU specifications](https://www.intel.com/content/www/us/en/products/sku/132228/intel-core-i712700h-processor-24m-cache-up-to-4-70-ghz/specifications.html) · [Run environment](task_1/benchmarks/results/environment.txt)
+The run used an Intel Core i7-12700H with 6 performance cores, 8 efficiency cores, and 20 logical CPUs, on Ubuntu 24.04.3 LTS. The benchmark binary was built with GCC 13.3.0 and `-std=c17 -O2 -Wall -Wextra -Wpedantic -pthread`. [CPU specifications](https://www.intel.com/content/www/us/en/products/sku/132228/intel-core-i712700h-processor-24m-cache-up-to-4-70-ghz/specifications.html) · [Run environment](benchmarks/results/environment.txt)
 
 ```sh
 python3 -m venv .venv
@@ -36,15 +38,15 @@ python3 -m venv .venv
 make benchmark PYTHON=.venv/bin/python
 ```
 
-Fresh runs write to `build/benchmark/`. The saved samples can also be used to regenerate the figures. [Reproduction commands](task_1/benchmarks/README.md) · [Raw samples](task_1/benchmarks/results/samples.csv) · [Summary](task_1/benchmarks/results/summary.csv)
+Fresh runs write to `build/benchmark/`. The saved samples can also be used to regenerate the figures. [Reproduction commands](benchmarks/README.md) · [Raw samples](benchmarks/results/samples.csv) · [Summary](benchmarks/results/summary.csv)
 
 ## Results
 
-![Three panels showing median runtime, speedup against an ideal linear reference, and efficiency for 32 subarrays across eight worker counts](task_1/benchmarks/results/scaling.png)
+![Three panels showing median runtime, speedup against an ideal linear reference, and efficiency for 32 subarrays across eight worker counts](benchmarks/results/scaling.png)
 
 The fastest median for the smallest workload (32 × 128) was **1.19 ms at 4 workers**, a **1.73×** speedup. At 24 workers it took 1.50 ms. The largest measured speedup was **7.51×** for 16 × 4,096 at 20 requested workers (388.21 ms to 51.66 ms, **37.6% efficiency**). Only 16 workers can have a subarray to sort in that case. For 32 × 4,096, the 16- and 24-worker medians were almost identical (108.84 and 108.74 ms), with overlapping interquartile ranges.
 
-![Median sort time versus subarray size at a fixed subarray count and a fixed total input size](task_1/benchmarks/results/workloads.png)
+![Median sort time versus subarray size at a fixed subarray count and a fixed total input size](benchmarks/results/workloads.png)
 
 At a fixed 65,536 elements and 16 workers, 64 subarrays of 1,024 elements took **24.40 ms**, compared with **51.63 ms** for 256 × 256 and **55.14 ms** for 16 × 4,096. Changing the split changes both the bubble-sort work and the number of ranges the merge scans.
 

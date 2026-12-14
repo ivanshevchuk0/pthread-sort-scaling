@@ -3,9 +3,9 @@ CFLAGS ?= -std=c17 -g -Wall -Wextra -Wpedantic
 PYTHON ?= python3
 BUILD_DIR ?= build
 
-SOURCE_DIR := task_1/src
-TEST_DIR := task_1/tests
-BENCH_DIR := task_1/benchmarks
+SOURCE_DIR := src
+TEST_DIR := tests
+BENCH_DIR := benchmarks
 TSORT_SOURCES := $(SOURCE_DIR)/tsort.c $(SOURCE_DIR)/parallel_sort.c
 TSORT_HEADER := $(SOURCE_DIR)/parallel_sort.h
 BENCH_FLAGS := -std=c17 -O2 -Wall -Wextra -Wpedantic -pthread

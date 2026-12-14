@@ -18,8 +18,8 @@ From the repository root, with Python 3.11 or newer and the dependencies install
 ```sh
 make benchmark PYTHON=.venv/bin/python
 
-.venv/bin/python task_1/benchmarks/benchmark.py \
-    --from-csv task_1/benchmarks/results/samples.csv \
+.venv/bin/python benchmarks/benchmark.py \
+    --from-csv benchmarks/results/samples.csv \
     --output build/replotted
 ```
 

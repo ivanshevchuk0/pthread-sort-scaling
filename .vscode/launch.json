@@ -9,7 +9,7 @@
             "args": ["5", "100", "2"],
             "cwd": "${workspaceFolder}",
             "MIMode": "gdb",
-            "preLaunchTask": "Build lab"
+            "preLaunchTask": "Build tsort"
         },
         {
             "name": "Debug pthread demo",
@@ -18,7 +18,7 @@
             "program": "${workspaceFolder}/build/threads",
             "cwd": "${workspaceFolder}",
             "MIMode": "gdb",
-            "preLaunchTask": "Build lab"
+            "preLaunchTask": "Build tsort"
         }
     ]
 }
