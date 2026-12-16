@@ -53,6 +53,79 @@ static int merge_subarrays(const unsigned int *array, unsigned int *result,
 }
 
 typedef struct {
+  size_t index;
+  size_t end;
+} MergeEntry;
+
+// restoring the min-heap property
+static void sift_down(MergeEntry *heap, size_t count, size_t root,
+                      const unsigned int *array) {
+  while (root < count / 2) { // Nodes from count / 2 onward are leaves
+    // Left child: 2 * root + 1
+    // Right child: 2 * root + 2
+    // Parent: (root - 1) / 2 for non-root nodes
+    size_t child = 2 * root + 1;
+
+    if (child + 1 < count &&
+        array[heap[child + 1].index] < array[heap[child].index]) {
+      ++child;
+    }
+
+    if (array[heap[root].index] <= array[heap[child].index]) {
+      break;
+    }
+
+    MergeEntry temp = heap[root];
+    heap[root] = heap[child];
+    heap[child] = temp;
+
+    root = child;
+  }
+}
+
+// complexity of merge O(N *(log n))
+static int merge_heap(const unsigned int *array, unsigned int *result, size_t n,
+                      size_t k) {
+  if (n > SIZE_MAX / sizeof(MergeEntry)) {
+    return 1;
+  }
+
+  MergeEntry *heap = malloc(n * sizeof(*heap));
+
+  if (heap == NULL) {
+    return 1;
+  }
+
+  // initialize each subarray (heap entries)
+  for (size_t j = 0; j < n; ++j) {
+    heap[j] = (MergeEntry){.index = j * k, .end = (j + 1) * k};
+  }
+
+  // build min-heap bottom-up (smallest element becomes the root)
+  for (size_t j = n / 2; j > 0; --j) {
+    sift_down(heap, n, j - 1, array);
+  }
+
+  size_t count = n;
+
+  // extract elements in ascending order
+  for (size_t i = 0; i < n * k; ++i) {
+    result[i] = array[heap[0].index++];
+
+    if (heap[0].index == heap[0].end) {
+      heap[0] = heap[--count];
+    }
+
+    if (count > 0) {
+      sift_down(heap, count, 0, array);
+    }
+  }
+
+  free(heap);
+  return 0;
+}
+
+typedef struct {
   unsigned int *array;
   size_t k;
 
@@ -70,7 +143,8 @@ typedef struct {
 
 static void check_pthread(int status, const char *operation) {
   if (status != 0) {
-    // After a synchronization failure, workers may still be using shared memory.
+    // After a synchronization failure, workers may still be using shared
+    // memory.
     fprintf(stderr, "%s: %s\n", operation, strerror(status));
     exit(EXIT_FAILURE);
   }
@@ -103,7 +177,8 @@ static void *worker(void *arg) {
 
     worker_data->busy = 0;
 
-    check_pthread(pthread_cond_broadcast(&data->cond), "pthread_cond_broadcast");
+    check_pthread(pthread_cond_broadcast(&data->cond),
+                  "pthread_cond_broadcast");
     check_pthread(pthread_mutex_unlock(&data->mutex), "pthread_mutex_unlock");
   }
 }
@@ -167,9 +242,11 @@ int parallel_sort(unsigned int *array, unsigned int *result, size_t n, size_t k,
       }
 
       if (assigned) {
-        check_pthread(pthread_cond_broadcast(&data.cond), "pthread_cond_broadcast");
+        check_pthread(pthread_cond_broadcast(&data.cond),
+                      "pthread_cond_broadcast");
       } else {
-        check_pthread(pthread_cond_wait(&data.cond, &data.mutex), "pthread_cond_wait");
+        check_pthread(pthread_cond_wait(&data.cond, &data.mutex),
+                      "pthread_cond_wait");
       }
     }
   }
