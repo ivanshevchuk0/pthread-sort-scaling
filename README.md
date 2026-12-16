@@ -12,7 +12,7 @@ Main thread assigns the next subarray to a free worker
 Main thread joins the workers, then merges the sorted ranges
 ```
 
-A mutex protects the assignment state and the shutdown flag. Workers wait on a condition variable in a loop and release the mutex before sorting their own range. The bubble sorts take `n × k × (k − 1) / 2` comparisons in total. The serial merge scans all `n` subarrays for each output element, so it takes Θ(`n²k`) time. The arrays, merge positions, and worker state use O(`nk + n + p`) space, plus the stacks of the `p` worker threads.
+A mutex protects the assignment state and the shutdown flag. Workers wait on a condition variable in a loop and release the mutex before sorting their own range. The bubble sorts take `n × k × (k − 1) / 2` comparisons in total. The default serial merge scans all `n` subarrays for each output element, so it takes Θ(`n²k`) time. The arrays, merge positions, and worker state use O(`nk + n + p`) space, plus the stacks of the `p` worker threads.
 
 ## Build and test
 
@@ -26,7 +26,7 @@ make test
 
 The arguments are the subarray count, the elements per subarray, and the worker count. The CLI shows a sample of the input and result, checks ascending order and compares XOR checksums. XOR can miss changes to the input multiset. The tests compare the full output element by element with a `qsort` reference, including duplicates, extreme values and more workers than subarrays. They also cover invalid arguments and integer overflow.
 
-## Benchmark
+## Worker scaling with the scan merge
 
 I used nine workloads spanning 4,096 to 131,072 elements and eight worker counts from 1 to 24. Each case ran once as a warm-up and nine times for measurement. Case order was shuffled in each round. The monotonic timer covers worker setup, dispatch, sorting, joins, and the merge. Input generation, output, and validation are outside the timed interval. The plots show median time with interquartile ranges. Speedup is `T(1) / T(p)` and efficiency is `speedup / p`, using each workload’s one-worker median as its baseline.
 
@@ -40,7 +40,7 @@ make benchmark PYTHON=.venv/bin/python
 
 Fresh runs write to `build/benchmark/`. The saved samples can also be used to regenerate the figures. [Reproduction commands](benchmarks/README.md) · [Raw samples](benchmarks/results/samples.csv) · [Summary](benchmarks/results/summary.csv)
 
-## Results
+### Results
 
 ![Three panels showing median runtime, speedup against an ideal linear reference, and efficiency for 32 subarrays across eight worker counts](benchmarks/results/scaling.png)
 
@@ -50,4 +50,14 @@ The fastest median for the smallest workload (32 × 128) was **1.19 ms at 4 work
 
 At a fixed 65,536 elements and 16 workers, 64 subarrays of 1,024 elements took **24.40 ms**, compared with **51.63 ms** for 256 × 256 and **55.14 ms** for 16 × 4,096. Changing the split changes both the bubble-sort work and the number of ranges the merge scans.
 
-The serial merge puts a ceiling on speedup under Amdahl’s law. Thread creation, wakeups, and a final batch with idle workers can also reduce the gains from adding threads. The timings cover the whole routine, so they cannot isolate those costs. The run did not pin workers or measure CPU placement, frequency, or time spent in each phase. I would measure dispatch, sorting, and merging separately next, then try a heap-based merge to reduce the cost of scanning many subarrays. [Amdahl’s 1967 paper](https://www.cs.cmu.edu/~18742/papers/Amdahl1967.pdf)
+The serial merge puts a ceiling on speedup under Amdahl’s law. Thread creation, wakeups, and a final batch with idle workers can also reduce the gains from adding threads. The timings cover the whole routine, so they cannot isolate those costs. The run did not pin workers or measure CPU placement, frequency, or time spent in each phase. [Amdahl’s 1967 paper](https://www.cs.cmu.edu/~18742/papers/Amdahl1967.pdf)
+
+## Scan versus heap merge
+
+With **512 partitions of 128 elements and 16 workers**, a min-heap reduced median merge time from **95.34 to 3.72 ms (25.62×)** and end-to-end sort time from **99.59 to 8.16 ms (12.21×)**. These ratios compare algorithms at the same worker count. The CLI and the original scaling study use the scan merge.
+
+For `N = nk` elements, scanning all `n` partition heads per output costs Θ(`Nn`). The heap tracks one head per active partition. Building it takes O(`n`) and restoring it after each output takes O(`log n`), giving O(`N log n`) time for `n ≥ 2`. Both merges are serial and use O(`n`) auxiliary space.
+
+![Median merge and end-to-end times at 16 workers for 65,536 elements split into 16 to 512 partitions](benchmarks/results/merge_comparison/merge_comparison.png)
+
+Across **168 timed runs**, the benefit depended on partitioning. At 16 partitions and 16 workers, the merge sped up 2.23× but the full sort gained only 1.08× because workers still spent most of the time sorting. [Methods, Amdahl’s law and reproduction](benchmarks/README.md#merge-comparison) · [Raw samples](benchmarks/results/merge_comparison/samples.csv) · [Medians](benchmarks/results/merge_comparison/summary.csv)
