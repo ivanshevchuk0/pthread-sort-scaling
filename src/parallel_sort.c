@@ -1,3 +1,5 @@
+#define _POSIX_C_SOURCE 200809L
+
 #include "parallel_sort.h"
 
 #include <pthread.h>
@@ -5,6 +7,18 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
+
+static double monotonic_ms(void) {
+  struct timespec time;
+
+  if (clock_gettime(CLOCK_MONOTONIC, &time) != 0) {
+    perror("clock_gettime");
+    exit(EXIT_FAILURE);
+  }
+
+  return time.tv_sec * 1000.0 + time.tv_nsec / 1000000.0;
+}
 
 static void bubble_sort(unsigned int *array, size_t arr_total) {
   if (arr_total < 2) {
@@ -183,8 +197,10 @@ static void *worker(void *arg) {
   }
 }
 
-int parallel_sort(unsigned int *array, unsigned int *result, size_t n, size_t k,
-                  size_t t) {
+int parallel_sort_profiled(unsigned int *array, unsigned int *result, size_t n,
+                           size_t k, size_t t, MergeAlgorithm algorithm,
+                           SortTimings *timings) {
+  double start = timings ? monotonic_ms() : 0.0;
   if (t == 0 || t > SIZE_MAX / sizeof(WorkerData) ||
       t > SIZE_MAX / sizeof(pthread_t)) {
     fprintf(stderr, "Worker count out of range\n");
@@ -265,5 +281,31 @@ int parallel_sort(unsigned int *array, unsigned int *result, size_t n, size_t k,
   free(workers);
   free(threads);
 
-  return created == t ? merge_subarrays(array, result, n, k) : 1;
+  double merge_start = timings ? monotonic_ms() : 0.0;
+
+  int status_merge;
+
+  if (algorithm == MERGE_HEAP) {
+    status_merge = merge_heap(array, result, n, k);
+  } else {
+    status_merge = merge_subarrays(array, result, n, k);
+  }
+
+  if (timings) {
+    double end = monotonic_ms();
+
+    timings->worker_ms = merge_start - start;
+    timings->merge_ms = end - merge_start;
+    timings->total_ms = end - start;
+  }
+
+  return status_merge;
+}
+
+int parallel_sort(unsigned int *array,
+                  unsigned int *result,
+                  size_t n, size_t k, size_t t) {
+    return parallel_sort_profiled(
+        array, result, n, k, t, MERGE_SCAN, NULL
+    );
 }

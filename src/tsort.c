@@ -59,8 +59,8 @@ static int is_sorted(const unsigned int *array, size_t arr_total) {
   return 1;
 }
 
-static double timed_sort(unsigned int *array, unsigned int *result,
-                         size_t n, size_t k, size_t t) {
+static double timed_sort(unsigned int *array, unsigned int *result, size_t n,
+                         size_t k, size_t t) {
   struct timespec start, end;
 
   if (clock_gettime(CLOCK_MONOTONIC, &start) != 0) {
@@ -116,8 +116,8 @@ int main(int argc, char *argv[]) {
     array[i] = high_bits | ((unsigned int)rand() & 1u);
   }
 
-  printf("%zu elements (%zu subarrays of %zu), %zu workers\n",
-         arr_total, n, k, t);
+  printf("%zu elements (%zu subarrays of %zu), %zu workers\n", arr_total, n, k,
+         t);
   puts("Before sorting:");
   print_array(array, arr_total);
   unsigned int original_checksum = calculate_checksum(array, arr_total);
