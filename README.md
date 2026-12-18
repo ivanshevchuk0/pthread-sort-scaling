@@ -54,6 +54,8 @@ The serial merge puts a ceiling on speedup under Amdahl’s law. Thread creation
 
 ## Scan versus heap merge
 
+**Citable benchmark dataset.** Shevchuk, Ivan (2026). *Paired timings for scan and min-heap merges in a POSIX-threaded integer sorter* (v1.0). Zenodo. [DOI: 10.5281/zenodo.25395847](https://doi.org/10.5281/zenodo.25395847). CC BY 4.0 applies to the deposited data and documentation. [Technical case study](https://ivanshevchuk.dev/projects/pthread-sort-scaling/).
+
 With **512 partitions of 128 elements and 16 workers**, a min-heap reduced median merge time from **95.34 to 3.72 ms (25.62×)** and end-to-end sort time from **99.59 to 8.16 ms (12.21×)**. These ratios compare algorithms at the same worker count. The CLI and the original scaling study use the scan merge.
 
 For `N = nk` elements, scanning all `n` partition heads per output costs Θ(`Nn`). The heap tracks one head per active partition. Building it takes O(`n`) and restoring it after each output takes O(`log n`), giving O(`N log n`) time for `n ≥ 2`. Both merges are serial and use O(`n`) auxiliary space.
